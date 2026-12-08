@@ -1,6 +1,782 @@
 <!DOCTYPE html>
 <html lang="en">
+<head><!DOCTYPE html>
+<html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Himaja Kavuri</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#04060f;color:#f0ece3;font-family:'Inter',sans-serif;cursor:default}
+#c{position:fixed;inset:0;z-index:0;pointer-events:none}
+#oc{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .7s}
+#oc.show{opacity:1;pointer-events:all}
+
+/* no custom cursor — keep native */
+
+/* NAV */
+#nav{position:fixed;top:0;left:0;right:0;z-index:900;padding:28px 72px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#nav-name{font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;opacity:.25}
+#nav-num{font-family:'Instrument Serif',serif;font-size:13px;color:#c9a84c;opacity:.45}
+
+/* DOTS */
+#dotnav{position:fixed;right:32px;top:50%;transform:translateY(-50%);z-index:900;display:flex;flex-direction:column;gap:10px}
+.dnav{width:3px;height:3px;border-radius:50%;background:rgba(240,236,227,.16);cursor:pointer;transition:all .4s}
+.dnav.on{background:#c9a84c;height:20px;border-radius:2px}
+
+/* PROGRESS */
+#prog{position:fixed;bottom:0;left:0;right:0;height:1px;background:rgba(201,168,76,.05);z-index:900}
+#pfill{height:100%;background:linear-gradient(90deg,rgba(201,168,76,.4),#c9a84c);width:0;transition:width .7s cubic-bezier(.4,0,.2,1)}
+
+/* PANELS */
+#panels{position:fixed;inset:0;z-index:10;pointer-events:none}
+.panel{
+  position:absolute;inset:0;
+  opacity:0;pointer-events:none;
+  transition:opacity .85s cubic-bezier(.4,0,.2,1);
+  /* anchor content to bottom-left */
+  display:flex;flex-direction:column;
+  justify-content:flex-end;
+  padding:88px 72px 68px;
+}
+.panel.active{opacity:1;pointer-events:all}
+.panel::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(to right,rgba(4,6,15,.97) 0%,rgba(4,6,15,.88) 45%,rgba(4,6,15,.55) 70%,rgba(4,6,15,.0) 100%);
+  pointer-events:none;z-index:0;
+}
+.cb{position:relative;z-index:1}
+
+/* ── CONTENT BLOCK — identical on every page ── */
+.cb{display:flex;flex-direction:column;gap:0;max-width:680px}
+
+.eyebrow{
+  font-size:10px;font-weight:500;letter-spacing:.28em;
+  color:#c9a84c;text-transform:uppercase;
+  margin-bottom:14px;opacity:.6;
+}
+.headline{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(32px,4.2vw,60px);
+  line-height:1.06;letter-spacing:-.022em;
+  margin-bottom:20px;color:#f0ece3;
+}
+.headline em{font-style:italic;color:#c9a84c}
+
+/* 3 lines of description */
+.desc{
+  font-size:13.5px;line-height:1.82;
+  color:rgba(240,236,227,.44);
+  margin-bottom:16px;
+  /* exactly 3 lines — controlled by content */
+}
+
+/* 3 lines of subtext / method */
+.sub{
+  font-size:12px;line-height:1.9;
+  color:rgba(240,236,227,.24);
+  border-left:1px solid rgba(201,168,76,.16);
+  padding-left:14px;
+  margin-bottom:20px;
+}
+
+/* bold highlights row */
+.highlights{
+  display:flex;gap:36px;
+  margin-bottom:16px;
+}
+.hl-n{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(18px,2.4vw,32px);
+  letter-spacing:-.02em;line-height:1;color:#f0ece3;
+}
+.hl-l{
+  font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(240,236,227,.22);margin-top:3px;
+}
+
+/* skills/tags row */
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{
+  font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid rgba(201,168,76,.16);
+  color:rgba(201,168,76,.5);
+  padding:3px 9px;
+}
+
+/* HINT */
+#hint{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:900;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(240,236,227,.13);pointer-events:none;transition:opacity 1s}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="oc"></canvas>
+
+<nav id="nav">
+  <span id="nav-name">Himaja Kavuri</span>
+  <span id="nav-num">01 / 07</span>
+</nav>
+<div id="dotnav">
+  <div class="dnav on"  data-i="0"></div>
+  <div class="dnav" data-i="1"></div>
+  <div class="dnav" data-i="2"></div>
+  <div class="dnav" data-i="3"></div>
+  <div class="dnav" data-i="4"></div>
+  <div class="dnav" data-i="5"></div>
+  <div class="dnav" data-i="6"></div>
+</div>
+<div id="prog"><div id="pfill"></div></div>
+<div id="hint">scroll · arrow keys · swipe</div>
+
+<div id="panels">
+
+<!-- ─── 0: INTRO ─── -->
+<div class="panel active" id="panel0">
+  <div class="cb">
+    <div class="eyebrow">01 — Himaja Kavuri</div>
+    <h1 class="headline">I turn messy data into<br><em>decisions people trust.</em></h1>
+    <p class="desc">MS Business Analytics at USC Viterbi. Former banker turned data scientist.<br>
+    I build end-to-end systems — from raw data to live models to explainable output.<br>
+    Four projects. Four domains. One consistent method.</p>
+    <p class="sub">Banking → analytics → machine learning → NLP → published research.<br>
+    Every model I build answers a real business question, not just a benchmark.<br>
+    Scroll through to see how each project evolved from question to impact.</p>
+    <div class="highlights">
+      <div><div class="hl-n">Banking</div><div class="hl-l">Industry roots</div></div>
+      <div><div class="hl-n">4 Projects</div><div class="hl-l">Live systems</div></div>
+      <div><div class="hl-n">IEOM '26</div><div class="hl-l">Published research</div></div>
+    </div>
+    <div class="tags">
+      <span class="tag">Python</span><span class="tag">SQL</span><span class="tag">Machine Learning</span>
+      <span class="tag">NLP</span><span class="tag">Tableau</span><span class="tag">R</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 1: INTRINSIC IQ ─── -->
+<div class="panel" id="panel1">
+  <div class="cb">
+    <div class="eyebrow">02 — Intrinsic IQ</div>
+    <h1 class="headline">Live stock intelligence —<br><em>DCF meets NLP.</em></h1>
+    <p class="desc">A platform that answers one question: what is this company actually worth?<br>
+    Live financials, automated valuation models, and transformer NLP<br>
+    that reads between the lines of every earnings call.</p>
+    <p class="sub">Live financial APIs feed an automated DCF with adjustable assumptions.<br>
+    A transformer model processes earnings transcripts and flags divergence<br>
+    between reported numbers and what management is actually signaling.</p>
+    <div class="highlights">
+      <div><div class="hl-n">DCF</div><div class="hl-l">Automated valuation</div></div>
+      <div><div class="hl-n">NLP</div><div class="hl-l">Earnings analysis</div></div>
+      <div><div class="hl-n">Live</div><div class="hl-l">Real-time data</div></div>
+    </div>
+    <div class="tags">
+      <span class="tag">Python</span><span class="tag">Transformers</span><span class="tag">Financial APIs</span>
+      <span class="tag">React</span><span class="tag">FastAPI</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 2: STROKE ─── -->
+<div class="panel" id="panel2">
+  <div class="cb">
+    <div class="eyebrow">03 — Stroke Prediction</div>
+    <h1 class="headline">93% accuracy. Published.<br><em>Every prediction explained.</em></h1>
+    <p class="desc">Clinical ML presented at IEOM World Congress 2026.<br>
+    The domain is medicine — the method is identical to financial risk modeling:<br>
+    class imbalance, feature importance, and explainability that clinicians can act on.</p>
+    <p class="sub">SMOTE corrects for severe class imbalance across patient records.<br>
+    Five algorithms benchmarked head-to-head; XGBoost won on AUC-ROC.<br>
+    SHAP values translate every prediction into feature-level reasoning.</p>
+    <div class="highlights">
+      <div><div class="hl-n">93%</div><div class="hl-l">Test accuracy</div></div>
+      <div><div class="hl-n">AUC-ROC</div><div class="hl-l">Selection metric</div></div>
+      <div><div class="hl-n">IEOM</div><div class="hl-l">Published 2026</div></div>
+    </div>
+    <div class="tags">
+      <span class="tag">XGBoost</span><span class="tag">SHAP</span><span class="tag">SMOTE</span>
+      <span class="tag">Scikit-learn</span><span class="tag">Python</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 3: HOSPITAL ─── -->
+<div class="panel" id="panel3">
+  <div class="cb">
+    <div class="eyebrow">04 — Hospital LOS</div>
+    <h1 class="headline">ICU stay forecasting —<br><em>translated to cost savings.</em></h1>
+    <p class="desc">MIMIC-III patient data. On the surface it's clinical.<br>
+    Underneath it's resource optimization — predicting when patients leave<br>
+    frees beds, reduces costs, and improves outcomes downstream.</p>
+    <p class="sub">Diagnosis codes, lab value trends, and comorbidities feed a Random Forest<br>
+    trained with time-based splits to prevent data leakage.<br>
+    R² and MAE are expressed as cost saved per bed-day recovered.</p>
+    <div class="highlights">
+      <div><div class="hl-n">48 hr</div><div class="hl-l">Prediction horizon</div></div>
+      <div><div class="hl-n">MIMIC-III</div><div class="hl-l">ICU database</div></div>
+      <div><div class="hl-n">$Cost</div><div class="hl-l">Model output unit</div></div>
+    </div>
+    <div class="tags">
+      <span class="tag">Python</span><span class="tag">MIMIC-III</span><span class="tag">Random Forest</span>
+      <span class="tag">Feature Engineering</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 4: NLP ─── -->
+<div class="panel" id="panel4">
+  <div class="cb">
+    <div class="eyebrow">05 — Play Store NLP</div>
+    <h1 class="headline">Millions of reviews —<br><em>competitive intelligence.</em></h1>
+    <p class="desc">User reviews, when aggregated, topic-modeled, and sentiment-scored,<br>
+    become the kind of market signal that belongs in a due diligence report<br>
+    or competitive strategy session — not just a star rating.</p>
+    <p class="sub">NLTK cleans and tokenizes millions of raw reviews at scale.<br>
+    LDA extracts latent topics; VADER scores sentiment per topic and version.<br>
+    Time-series output tracks perception shifts after major app updates.</p>
+    <div class="highlights">
+      <div><div class="hl-n">LDA</div><div class="hl-l">Topic modeling</div></div>
+      <div><div class="hl-n">VADER</div><div class="hl-l">Sentiment scoring</div></div>
+      <div><div class="hl-n">Millions</div><div class="hl-l">Reviews processed</div></div>
+    </div>
+    <div class="tags">
+      <span class="tag">NLTK</span><span class="tag">LDA</span><span class="tag">VADER</span>
+      <span class="tag">Plotly</span><span class="tag">Pandas</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 5: ABOUT ─── -->
+<div class="panel" id="panel5">
+  <div class="cb">
+    <div class="eyebrow">06 — About</div>
+    <h1 class="headline">Analyst. <em>Banking instinct,</em><br>data precision.</h1>
+    <p class="desc">MS Business Analytics at USC Viterbi School of Engineering. Former banking professional.<br>
+    I bring the rigor of financial analysis to data science —<br>
+    every model I build has a business question behind it.</p>
+    <p class="sub">My background in banking shaped how I frame problems: in terms of risk, cost, and decision.<br>
+    That lens makes my models more useful than technically correct.<br>
+    Open to full-time roles in analytics, data science, and financial technology.</p>
+    <div class="highlights">
+      <div><div class="hl-n">USC</div><div class="hl-l">Viterbi MS Analytics</div></div>
+      <div><div class="hl-n">Banking</div><div class="hl-l">Industry background</div></div>
+      <div><div class="hl-n"><a href="mailto:hkavuri@usc.edu" style="color:inherit;text-decoration:none">Email ↗</a></div><div class="hl-l">hkavuri@usc.edu</div></div>
+    </div>
+    <div class="tags">
+      <span class="tag">Python</span><span class="tag">SQL</span><span class="tag">Tableau</span>
+      <span class="tag">R</span><span class="tag">ML</span><span class="tag">NLP</span>
+      <span class="tag"><a href="https://linkedin.com/in/himaja-kavuri" target="_blank" style="color:inherit;text-decoration:none">LinkedIn ↗</a></span>
+      <span class="tag"><a href="https://github.com/HimajaKavuri23" target="_blank" style="color:inherit;text-decoration:none">GitHub ↗</a></span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 6: PROJECTS ─── -->
+<div class="panel" id="panel6">
+  <div class="cb" style="max-width:860px">
+    <div class="eyebrow">07 — All Work</div>
+    <h1 class="headline">Four projects. <em>Four domains.</em><br>One method.</h1>
+    <p class="desc">From financial markets to ICUs to app stores — the pipeline is always the same:<br>
+    define the question, clean the data, build the model, explain the output.<br>
+    Each project is a different domain proving the same approach works.</p>
+    <p class="sub">Banking instinct shapes the framing. Data science delivers the answer.<br>
+    Every project translates model performance into business terms.<br>
+    Hover each project to explore.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(201,168,76,.07);margin-top:16px;margin-bottom:0">
+      <a class="pcard" id="pc0" href="https://github.com/HimajaKavuri23/IntrinsicIQ" target="_blank" rel="noreferrer"><span class="parr">↗</span><div class="pn">01</div><div class="pt">Intrinsic IQ</div><div class="pd">Stock analysis — DCF + NLP earnings sentiment</div><div class="ptg"><span>Python</span><span>Transformers</span><span>React</span></div></a>
+      <a class="pcard" id="pc1" href="https://github.com/HimajaKavuri23/MIMIC-Stroke-Prediction" target="_blank" rel="noreferrer"><span class="parr">↗</span><div class="pn">02</div><div class="pt">Stroke Prediction</div><div class="pd">93% accuracy · Published IEOM 2026</div><div class="ptg"><span>XGBoost</span><span>SHAP</span><span>SMOTE</span></div></a>
+      <a class="pcard" id="pc2" href="https://github.com/HimajaKavuri23/MIMIC-LOS-Prediction" target="_blank" rel="noreferrer"><span class="parr">↗</span><div class="pn">03</div><div class="pt">Hospital LOS</div><div class="pd">ICU stay forecasting → cost savings</div><div class="ptg"><span>MIMIC-III</span><span>Random Forest</span></div></a>
+      <a class="pcard" id="pc3" href="https://github.com/HimajaKavuri23/Google-Play-Store-Analysis" target="_blank" rel="noreferrer"><span class="parr">↗</span><div class="pn">04</div><div class="pt">Play Store Intel</div><div class="pd">Millions of reviews → competitive intelligence</div><div class="ptg"><span>LDA</span><span>VADER</span><span>Plotly</span></div></a>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<style>
+.pcard{display:block;text-decoration:none;color:inherit;background:#04060f;padding:18px 16px;position:relative;cursor:pointer;transition:background .2s;z-index:20}
+.pcard:hover{background:#0b0e1e}
+.pn{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:#c9a84c;opacity:.38;margin-bottom:5px}
+.pt{font-family:'Instrument Serif',serif;font-size:16px;margin-bottom:3px;color:#f0ece3}
+.pd{font-size:11px;line-height:1.55;color:rgba(240,236,227,.28);margin-bottom:6px}
+.ptg{display:flex;flex-wrap:wrap;gap:3px}
+.ptg span{font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;border:1px solid rgba(201,168,76,.1);color:rgba(201,168,76,.36);padding:2px 5px}
+.parr{position:absolute;top:16px;right:12px;color:rgba(201,168,76,.12);transition:all .2s;font-size:13px}
+.pcard:hover .parr{color:#c9a84c;transform:translate(2px,-2px)}
+</style>
+
+<script>
+/* native cursor — no custom cursor code */
+
+/* ═══ THREE.JS WORLD ═══ */
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.setClearColor(0x04060f,1);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);
+camera.position.set(0,0,8);
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+  oc.width=innerWidth;oc.height=innerHeight;
+});
+
+/* ── PARTICLES ── */
+const COUNT=12000;
+const ppos=new Float32Array(COUNT*3),pcol=new Float32Array(COUNT*3),psz=new Float32Array(COUNT);
+for(let i=0;i<COUNT;i++){
+  const th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1),r=Math.pow(Math.random(),.35)*24;
+  ppos[i*3]=r*Math.sin(ph)*Math.cos(th);
+  ppos[i*3+1]=r*Math.sin(ph)*Math.sin(th)*.28;
+  ppos[i*3+2]=r*Math.cos(ph);
+  psz[i]=.35+Math.random()*2.6;
+  pcol[i*3]=.1+Math.random()*.2;pcol[i*3+1]=.2+Math.random()*.3;pcol[i*3+2]=.65+Math.random()*.35;
+}
+const pgeo=new THREE.BufferGeometry();
+pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));
+pgeo.setAttribute('color',   new THREE.BufferAttribute(pcol,3));
+pgeo.setAttribute('size',    new THREE.BufferAttribute(psz,1));
+const pmat=new THREE.ShaderMaterial({
+  uniforms:{uT:{value:0}},
+  vertexShader:`attribute float size;attribute vec3 color;varying vec3 vC;varying float vA;uniform float uT;
+    void main(){vC=color;vec3 p=position;
+      p.y+=sin(uT*.32+p.x*.25+p.z*.18)*.14+cos(uT*.2+p.y*.3)*.08;
+      p.x+=cos(uT*.17+p.z*.15)*.06;
+      vec4 mv=modelViewMatrix*vec4(p,1.);
+      gl_PointSize=size*(300./-mv.z);
+      vA=smoothstep(24.,3.,length(p));
+      gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`varying vec3 vC;varying float vA;
+    void main(){vec2 uv=gl_PointCoord-.5;float d=length(uv);
+      float a=smoothstep(.5,.0,d)*vA;if(a<.012)discard;
+      float core=smoothstep(.1,.0,d);
+      gl_FragColor=vec4(vC+core*.1,a*.14);}`,
+  transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending
+});
+const particles=new THREE.Points(pgeo,pmat);
+scene.add(particles);
+
+/* palettes per chapter */
+const pals=[
+  [[.1,.2,.95],[.95,.72,.2],[.25,.5,1.]],  // 0 deep blue/gold
+  [[.0,.82,.38],[.92,.75,.0],[.9,.18,.1]],  // 1 green/gold/red — stocks
+  [[.1,.72,.88],[.9,.28,.38],[.4,.18,.95]], // 2 teal/coral — medical
+  [[.22,.52,1.],[.0,.88,.48],[.6,.88,1.]], // 3 clinical blue/green
+  [[.88,.48,.0],[.52,.18,.95],[1.,.82,.2]],// 4 amber/purple — NLP
+  [[.92,.70,.2],[.68,.42,.1],[1.,.9,.5]],  // 5 warm gold — about
+  [[.18,.52,1.],[.9,.28,.6],[.08,.92,.5]], // 6 prismatic
+];
+function recolor(ch){
+  const pal=pals[ch];
+  for(let i=0;i<COUNT;i++){
+    const c=pal[Math.floor(Math.random()*3)];
+    pcol[i*3]=c[0]*(.25+Math.random()*.75);
+    pcol[i*3+1]=c[1]*(.25+Math.random()*.75);
+    pcol[i*3+2]=c[2]*(.25+Math.random()*.75);
+  }
+  pgeo.attributes.color.needsUpdate=true;
+}
+
+/* camera per chapter */
+const cams=[
+  {x:0,y:0,z:9,  fov:60},
+  {x:0,y:.3,z:5.5,fov:54},
+  {x:-1,y:.8,z:6.5,fov:50},
+  {x:0,y:-1,z:7, fov:62},
+  {x:1,y:.2,z:5.5,fov:56},
+  {x:0,y:.5,z:6.5,fov:52},
+  {x:0,y:.8,z:11, fov:68},
+];
+let cTgt=new THREE.Vector3(0,0,9),cNow=new THREE.Vector3(0,0,9),fTgt=60;
+
+/* ── GEOMETRY per chapter ── */
+
+// 0: Intro — Lorenz attractor tracing itself in real time (chaotic, alive)
+const introGroup=new THREE.Group();
+const LORENZ_MAX=4000;
+const lorenzPos=new Float32Array(LORENZ_MAX*3);
+// Simulate Lorenz system
+let lx=0.1,ly=0,lz=0;
+const ldt=0.008,ls=10,lr=28,lb=8/3;
+for(let i=0;i<LORENZ_MAX;i++){
+  const dx=ls*(ly-lx),dy=lx*(lr-lz)-ly,dz=lx*ly-lb*lz;
+  lx+=dx*ldt;ly+=dy*ldt;lz+=dz*ldt;
+  lorenzPos[i*3]=lx*.28;lorenzPos[i*3+1]=(lz-.5)*.18-1.2;lorenzPos[i*3+2]=ly*.18;
+}
+const lorenzGeo=new THREE.BufferGeometry();
+lorenzGeo.setAttribute('position',new THREE.BufferAttribute(lorenzPos,3));
+lorenzGeo.setDrawRange(0,1);
+const lorenzMat=new THREE.LineBasicMaterial({color:0xc9a84c,transparent:true,opacity:0});
+const lorenzLine=new THREE.Line(lorenzGeo,lorenzMat);
+introGroup.add(lorenzLine);
+// A second offset attractor in blue
+let lx2=0.1,ly2=0.01,lz2=0;
+const lorenzPos2=new Float32Array(LORENZ_MAX*3);
+for(let i=0;i<LORENZ_MAX;i++){
+  const dx=ls*(ly2-lx2),dy=lx2*(lr-lz2)-ly2,dz=lx2*ly2-lb*lz2;
+  lx2+=dx*ldt;ly2+=dy*ldt;lz2+=dz*ldt;
+  lorenzPos2[i*3]=lx2*.28;lorenzPos2[i*3+1]=(lz2-.5)*.18-1.2;lorenzPos2[i*3+2]=ly2*.18;
+}
+const lorenzGeo2=new THREE.BufferGeometry();
+lorenzGeo2.setAttribute('position',new THREE.BufferAttribute(lorenzPos2,3));
+lorenzGeo2.setDrawRange(0,1);
+const lorenzLine2=new THREE.Line(lorenzGeo2,new THREE.LineBasicMaterial({color:0x336699,transparent:true,opacity:0}));
+introGroup.add(lorenzLine2);
+let lorenzDrawn=0;
+scene.add(introGroup);
+
+// 1: Stock world — 3 animated price lines + volume plane
+const stockGroup=new THREE.Group();
+const nSPts=180;
+const mkStockLine=(yOff,color)=>{
+  const pts=[];for(let i=0;i<nSPts;i++)pts.push(new THREE.Vector3(-5.5+i*.062,yOff,0));
+  const g=new THREE.BufferGeometry().setFromPoints(pts);
+  const l=new THREE.Line(g,new THREE.LineBasicMaterial({color,transparent:true,opacity:.0}));
+  stockGroup.add(l);return l;
+};
+const sLines=[mkStockLine(0,0x22dd88),mkStockLine(.7,0xdd4455),mkStockLine(-.7,0xc9a84c)];
+// Volume plane
+const volGeo=new THREE.PlaneGeometry(11,1.5);
+const volMat=new THREE.MeshBasicMaterial({color:0x0a1a3a,transparent:true,opacity:0,side:THREE.DoubleSide});
+const volPlane=new THREE.Mesh(volGeo,volMat);
+volPlane.position.set(0,-2.2,0);stockGroup.add(volPlane);
+// Volume bar instances
+const volBars=[];
+for(let i=0;i<30;i++){
+  const h=.1+Math.random()*.8;
+  const bm=new THREE.Mesh(new THREE.BoxGeometry(.28,h,.1),
+    new THREE.MeshBasicMaterial({color:Math.random()>.5?0x22dd88:0xdd4455,transparent:true,opacity:0}));
+  bm.position.set(-4.5+i*.31,-2.2+h/2,0);
+  bm.userData.h=h;stockGroup.add(bm);volBars.push(bm);
+}
+scene.add(stockGroup);
+
+// 2: Brain sphere (chapter 2 stays as-is — it's not being upgraded visually)
+const brainGroup=new THREE.Group();
+const brainWire=new THREE.Mesh(new THREE.SphereGeometry(2.4,32,20),
+  new THREE.MeshBasicMaterial({color:0x2299bb,wireframe:true,transparent:true,opacity:0}));
+const brainCore=new THREE.Mesh(new THREE.SphereGeometry(.85,16,12),
+  new THREE.MeshBasicMaterial({color:0xff3344,transparent:true,opacity:0}));
+brainGroup.add(brainWire);brainGroup.add(brainCore);scene.add(brainGroup);
+
+// 3: Hospital ward — same as before (this one is good per user)
+const wardGroup=new THREE.Group();
+const wardGrid=new THREE.GridHelper(14,18,0x0d2255,0x081833);
+wardGrid.material.transparent=true;wardGrid.material.opacity=0;
+wardGrid.rotation.x=Math.PI*.12;wardGroup.add(wardGrid);
+const beds=[];
+for(let r=0;r<2;r++)for(let c=0;c<5;c++){
+  const bm=new THREE.Mesh(new THREE.BoxGeometry(.85,.1,.42),
+    new THREE.MeshBasicMaterial({color:r===0?0x1144aa:0x1a5577,transparent:true,opacity:0}));
+  bm.position.set(-3+c*1.5,.25+(Math.random()-.5)*.05,r===0?-1.5:1.5);
+  bm.userData.by=bm.position.y;wardGroup.add(bm);beds.push(bm);
+  const lm=new THREE.Mesh(new THREE.SphereGeometry(.06,8,8),
+    new THREE.MeshBasicMaterial({color:Math.random()>.4?0x22ff55:0xff3322,transparent:true,opacity:0}));
+  lm.position.set(bm.position.x+.36,bm.position.y+.14,bm.position.z);
+  lm.userData.ph=Math.random()*Math.PI*2;wardGroup.add(lm);
+}
+scene.add(wardGroup);
+
+// 4: NLP — torus knot: mathematical beauty, complex interweaving like language structure
+const nlpGroup=new THREE.Group();
+const TK_STEPS=1200;
+const tkPos=new Float32Array(TK_STEPS*3);
+const p2=3,q2=5; // (3,5) torus knot
+for(let i=0;i<=TK_STEPS;i++){
+  const t2=i/TK_STEPS*Math.PI*2*p2;
+  const phi=q2/p2*t2;
+  const r2=2.2+Math.cos(phi)*1.1;
+  tkPos[i*3]=r2*Math.cos(t2);
+  tkPos[i*3+1]=r2*Math.sin(t2)*.55;
+  tkPos[i*3+2]=Math.sin(phi)*1.1;
+}
+const tkGeo=new THREE.BufferGeometry();
+tkGeo.setAttribute('position',new THREE.BufferAttribute(tkPos,3));
+const tkMat=new THREE.LineBasicMaterial({color:0xdd8833,transparent:true,opacity:0});
+const tkLine=new THREE.Line(tkGeo,tkMat);
+nlpGroup.add(tkLine);
+// Thinner inner knot, offset params
+const TK2_STEPS=900;
+const tkPos2=new Float32Array(TK2_STEPS*3);
+const p3=2,q3=5;
+for(let i=0;i<=TK2_STEPS;i++){
+  const t2=i/TK2_STEPS*Math.PI*2*p3;
+  const phi=q3/p3*t2;
+  const r2=1.4+Math.cos(phi)*.7;
+  tkPos2[i*3]=r2*Math.cos(t2);
+  tkPos2[i*3+1]=r2*Math.sin(t2)*.55;
+  tkPos2[i*3+2]=Math.sin(phi)*.7;
+}
+const tkGeo2=new THREE.BufferGeometry();
+tkGeo2.setAttribute('position',new THREE.BufferAttribute(tkPos2,3));
+const tkLine2=new THREE.Line(tkGeo2,new THREE.LineBasicMaterial({color:0x446699,transparent:true,opacity:0}));
+nlpGroup.add(tkLine2);
+// Particle cloud around the knot
+const NK=600;const nkPos=new Float32Array(NK*3);
+for(let i=0;i<NK;i++){
+  const a=Math.random()*Math.PI*2,b=Math.random()*Math.PI*2,r=1.5+Math.random()*2.2;
+  nkPos[i*3]=Math.cos(a)*r;nkPos[i*3+1]=Math.sin(a)*r*.45;nkPos[i*3+2]=Math.sin(b)*r*.5;
+}
+const nkGeo=new THREE.BufferGeometry();nkGeo.setAttribute('position',new THREE.BufferAttribute(nkPos,3));
+const nkMat=new THREE.PointsMaterial({color:0xc9a84c,size:.04,transparent:true,opacity:0});
+nlpGroup.add(new THREE.Points(nkGeo,nkMat));
+scene.add(nlpGroup);
+
+// 5: About — undulating wire terrain (data landscape / topographic map)
+const netGroup=new THREE.Group();
+const WAVE_W=28,WAVE_H=18,WAVE_SEG=32;
+const waveGeo=new THREE.PlaneGeometry(WAVE_W,WAVE_H,WAVE_SEG,WAVE_SEG);
+waveGeo.rotateX(-Math.PI*.38);
+const waveMat=new THREE.MeshBasicMaterial({color:0xb8862e,wireframe:true,transparent:true,opacity:0});
+const waveMesh=new THREE.Mesh(waveGeo,waveMat);
+waveMesh.position.y=-.8;
+netGroup.add(waveMesh);
+// Store original y positions for animation
+const waveOrigY=new Float32Array(waveGeo.attributes.position.array.length);
+waveOrigY.set(waveGeo.attributes.position.array);
+scene.add(netGroup);
+
+// 6: Projects — nested counter-rotating icosahedra (structural complexity)
+const projGroup=new THREE.Group();
+const mkIco=(radius,color)=>{
+  const geo=new THREE.IcosahedronGeometry(radius,0);
+  const edges=new THREE.EdgesGeometry(geo);
+  const mat=new THREE.LineBasicMaterial({color,transparent:true,opacity:0});
+  return new THREE.LineSegments(edges,mat);
+};
+const ico1=mkIco(4.8,0xc9a84c);   // outer gold — fills the view
+const ico2=mkIco(3.2,0x336688);   // mid blue
+const ico3=mkIco(1.9,0xc9a84c);   // inner gold, different orientation
+ico3.rotation.x=Math.PI*.5;ico3.rotation.z=Math.PI*.3;
+projGroup.add(ico1);projGroup.add(ico2);projGroup.add(ico3);
+// Particle cloud filling the icosahedron space
+const ICO_P=400;
+const icoParticlePos=new Float32Array(ICO_P*3);
+for(let i=0;i<ICO_P;i++){
+  const r=Math.random()*4.4;
+  const th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+  icoParticlePos[i*3]=r*Math.sin(ph)*Math.cos(th);
+  icoParticlePos[i*3+1]=r*Math.sin(ph)*Math.sin(th)*.7;
+  icoParticlePos[i*3+2]=r*Math.cos(ph);
+}
+const icoPGeo=new THREE.BufferGeometry();
+icoPGeo.setAttribute('position',new THREE.BufferAttribute(icoParticlePos,3));
+const icoPMat=new THREE.PointsMaterial({color:0xc9a84c,size:.05,transparent:true,opacity:0});
+projGroup.add(new THREE.Points(icoPGeo,icoPMat));
+scene.add(projGroup);
+
+/* ═══ 2D OVERLAY CANVAS (hospital ward interactive only) ═══ */
+const oc=document.getElementById('oc');
+const ctx=oc.getContext('2d');
+oc.width=innerWidth;oc.height=innerHeight;
+
+// Rooms for hospital overlay (chapter 3)
+const rooms=[];
+function initRooms(){
+  rooms.length=0;
+  const W=innerWidth,H=innerHeight;
+  const rw=W*.11,rh=H*.13;
+  const cols=5;
+  const startX=(W-(cols*(rw+18)))/2+rw/2+9;
+  for(let r=0;r<2;r++)for(let c=0;c<cols;c++){
+    rooms.push({
+      x:startX+c*(rw+18),y:r===0?H*.29:H*.58,w:rw,h:rh,
+      occ:Math.random()>.22,
+      los:Math.floor(2+Math.random()*8),
+      risk:['Low','Medium','High'][Math.floor(Math.random()*3)],
+      ph:Math.random()*Math.PI*2
+    });
+  }
+}
+initRooms();
+let hovRoom=-1;
+oc.addEventListener('mousemove',e=>{
+  hovRoom=-1;
+  rooms.forEach((rm,i)=>{if(Math.abs(e.clientX-rm.x)<rm.w/2&&Math.abs(e.clientY-rm.y)<rm.h/2)hovRoom=i;});
+});
+
+function drawWard(t){
+  const W=innerWidth,H=innerHeight;
+  ctx.clearRect(0,0,W,H);
+  // Corridor
+  ctx.fillStyle='rgba(8,16,45,.55)';ctx.fillRect(0,H*.425,W,H*.105);
+  ctx.fillStyle='rgba(201,168,76,.05)';ctx.fillRect(0,H*.465,W,H*.02);
+  // ECG strip
+  ctx.strokeStyle='rgba(34,220,80,.5)';ctx.lineWidth=1.2;ctx.beginPath();
+  for(let x=0;x<W;x+=2){
+    const y=H*.11+(Math.sin(x*.05+t*3)*8+Math.sin(x*.18+t*5)*3+(Math.sin(x*.4+t*8)>.9?-18:0));
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }ctx.stroke();
+  ctx.fillStyle='rgba(34,220,80,.3)';ctx.font='500 9px Inter,sans-serif';
+  ctx.textAlign='center';ctx.fillText('LIVE ECG',W/2,H*.07);ctx.textAlign='left';
+  // Rooms
+  rooms.forEach((rm,i)=>{
+    const isH=(i===hovRoom),pf=.5+.5*Math.sin(t*1.4+rm.ph);
+    const rk=rm.risk==='High'?'#ff4444':rm.risk==='Medium'?'#ffaa22':'#22cc66';
+    ctx.strokeStyle=isH?'rgba(201,168,76,.7)':rm.occ?'rgba(28,72,180,.45)':'rgba(18,36,80,.35)';
+    ctx.lineWidth=isH?1.2:.7;
+    ctx.fillStyle=rm.occ?'rgba(8,20,65,.65)':'rgba(5,10,28,.45)';
+    ctx.fillRect(rm.x-rm.w/2,rm.y-rm.h/2,rm.w,rm.h);
+    ctx.strokeRect(rm.x-rm.w/2,rm.y-rm.h/2,rm.w,rm.h);
+    if(rm.occ){
+      ctx.fillStyle='rgba(44,110,220,.55)';ctx.fillRect(rm.x-rm.w*.27,rm.y-rm.h*.08,rm.w*.54,rm.h*.16);
+      ctx.fillStyle='rgba(180,210,255,.3)';ctx.beginPath();ctx.arc(rm.x-rm.w*.12,rm.y-rm.h*.02,rm.h*.06,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=rk;ctx.globalAlpha=.35+pf*.5;
+      ctx.beginPath();ctx.arc(rm.x+rm.w*.34,rm.y-rm.h*.34,4.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+      ctx.fillStyle='rgba(50,90,180,.25)';ctx.fillRect(rm.x-rm.w*.32,rm.y+rm.h*.26,rm.w*.64,3);
+      ctx.fillStyle='rgba(201,168,76,.55)';ctx.fillRect(rm.x-rm.w*.32,rm.y+rm.h*.26,rm.w*.64*(rm.los/10),3);
+      if(isH){
+        ctx.fillStyle='rgba(3,5,14,.92)';ctx.strokeStyle='rgba(201,168,76,.35)';ctx.lineWidth=.8;
+        const tx=rm.x+rm.w*.5+8,ty=rm.y-rm.h*.5;
+        ctx.fillRect(tx,ty,124,68);ctx.strokeRect(tx,ty,124,68);
+        ctx.fillStyle='rgba(240,236,227,.65)';ctx.font='500 10px Inter';
+        ctx.fillText('LOS: '+rm.los+' days',tx+7,ty+16);
+        ctx.fillStyle=rk;ctx.fillText('Risk: '+rm.risk,tx+7,ty+32);
+        ctx.fillStyle='rgba(240,236,227,.35)';ctx.font='300 9px Inter';
+        ctx.fillText('Confidence: 87%',tx+7,ty+48);ctx.fillText('Bed occupied',tx+7,ty+62);
+      }
+    } else {
+      ctx.fillStyle='rgba(240,236,227,.1)';ctx.font='9px Inter';ctx.textAlign='center';
+      ctx.fillText('AVAILABLE',rm.x,rm.y+3);ctx.textAlign='left';
+    }
+  });
+}
+
+/* ═══ OPACITY HELPERS ═══ */
+function lop(mesh,tgt,spd=.025){
+  if(!mesh)return;
+  const set=m=>{if(m&&m.material)m.material.opacity+=(tgt-m.material.opacity)*spd;};
+  if(mesh.children&&mesh.children.length)mesh.children.forEach(set);else set(mesh);
+}
+
+/* ═══ NAVIGATION ═══ */
+const PANELS=document.querySelectorAll('.panel');
+const DNAV=document.querySelectorAll('.dnav');
+const NAVNUM=document.getElementById('nav-num');
+const PFILL=document.getElementById('pfill');
+const HINT=document.getElementById('hint');
+const N=PANELS.length;
+let cur=0;
+
+function goTo(n){
+  if(n<0||n>=N||n===cur)return;
+  PANELS[cur].classList.remove('active');
+  cur=n;PANELS[cur].classList.add('active');
+  DNAV.forEach((d,i)=>d.classList.toggle('on',i===cur));
+  NAVNUM.textContent=String(cur+1).padStart(2,'0')+' / 07';
+  PFILL.style.width=(cur/6*100)+'%';
+  const s=cams[cur];cTgt.set(s.x,s.y||0,s.z);fTgt=s.fov;
+  recolor(cur);
+  if(cur>0)HINT.style.opacity='0';
+  // Show 2D overlay only for hospital (chapter 3)
+  oc.style.opacity=cur===3?'1':'0';
+  oc.style.pointerEvents=cur===3?'all':'none';
+}
+
+DNAV.forEach((d,i)=>d.addEventListener('click',()=>goTo(i)));
+window.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown')goTo(cur+1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp')goTo(cur-1);
+});
+let lw=0;
+window.addEventListener('wheel',e=>{if(Date.now()-lw<900)return;lw=Date.now();e.deltaY>0?goTo(cur+1):goTo(cur-1);},{passive:true});
+let tx0=0;
+window.addEventListener('touchstart',e=>{tx0=e.touches[0].clientX},{passive:true});
+window.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx0;if(Math.abs(dx)>50){dx<0?goTo(cur+1):goTo(cur-1);}},{passive:true});
+
+/* ═══ PROJECT CARD CLICKS ═══ */
+const cardLinks = {
+  'pc0': 'https://github.com/HimajaKavuri23/IntrinsicIQ',
+  'pc1': 'https://github.com/HimajaKavuri23/MIMIC-Stroke-Prediction',
+  'pc2': 'https://github.com/HimajaKavuri23/MIMIC-LOS-Prediction',
+  'pc3': 'https://github.com/HimajaKavuri23/Google-Play-Store-Analysis'
+};
+Object.entries(cardLinks).forEach(([id, url]) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', (e) => { e.stopPropagation(); window.open(url, '_blank'); });
+});
+
+/* ═══ RENDER LOOP ═══ */
+const clock=new THREE.Clock();
+(function anim(){
+  requestAnimationFrame(anim);
+  const t=clock.getElapsedTime();
+  pmat.uniforms.uT.value=t;
+
+  particles.rotation.y=t*.018;particles.rotation.x=Math.sin(t*.065)*.04;
+
+  // Camera
+  cNow.lerp(cTgt,.022);
+  camera.position.copy(cNow);
+  camera.position.y+=Math.sin(t*.26)*.04;
+  camera.position.x+=Math.cos(t*.17)*.025;
+  camera.fov+=(fTgt-camera.fov)*.025;camera.updateProjectionMatrix();
+  camera.lookAt(0,.15,0);
+
+  // 0: Intro — Lorenz attractor drawing itself
+  if(cur===0){lorenzDrawn=Math.min(LORENZ_MAX,lorenzDrawn+6);}
+  else{lorenzDrawn=Math.max(0,lorenzDrawn-20);}
+  const ld=Math.floor(lorenzDrawn);
+  lorenzLine.geometry.setDrawRange(0,Math.max(2,ld));
+  lorenzLine2.geometry.setDrawRange(0,Math.max(2,Math.floor(ld*.7)));
+  introGroup.rotation.y=t*.04;introGroup.rotation.x=Math.sin(t*.11)*.07;
+  lorenzMat.opacity+=(cur===0?.45:0-lorenzMat.opacity)*.05;
+  lorenzLine2.material.opacity+=(cur===0?.22:0-lorenzLine2.material.opacity)*.05;
+
+  // 1: Stock lines — muted
+  sLines.forEach((l,li)=>{
+    const sp=l.geometry.attributes.position;
+    for(let i=0;i<nSPts;i++){
+      const x=-5.5+i*.062;
+      const offsets=[0,.7,-.7];
+      sp.setY(i,offsets[li]+Math.sin(x*2.2+t*(.8+li*.15))*(.45+li*.1)+Math.sin(x*5.1+t*(1.2+li*.1))*.16+Math.sin(x*.9+t*(.4+li*.05))*(.6-li*.1));
+    }sp.needsUpdate=true;
+    l.material.opacity+=(cur===1?.22:0-l.material.opacity)*.05;
+  });
+  volPlane.material.opacity+=(cur===1?.08:0-volPlane.material.opacity)*.05;
+  volBars.forEach((b,i)=>{b.material.opacity+=(cur===1?.14:0-b.material.opacity)*.05;b.position.y=-2.2+b.userData.h/2+Math.sin(t*.5+i*.3)*.05;});
+
+  // 2: Brain — muted
+  brainWire.rotation.y=t*.12;brainWire.rotation.x=t*.05;
+  brainCore.rotation.y=-t*.2;
+  const bpls=.5+.5*Math.sin(t*1.6);brainCore.scale.setScalar(1+bpls*.14);
+  brainWire.material.opacity+=(cur===2?.1:0-brainWire.material.opacity)*.05;
+  brainCore.material.opacity+=(cur===2?.12*bpls:0-brainCore.material.opacity)*.05;
+
+  // 3: Ward — slightly muted but still the showpiece
+  wardGrid.material.opacity+=(cur===3?.12:0-wardGrid.material.opacity)*.05;
+  wardGroup.children.forEach((m,i)=>{
+    if(m.geometry&&m.geometry.type==='BoxGeometry'){m.material.opacity+=(cur===3?.32:0-m.material.opacity)*.05;m.position.y=(m.userData.by||m.position.y)+Math.sin(t*.4+i)*.004;}
+    else if(m.geometry&&m.geometry.type==='SphereGeometry'&&m.userData.ph!==undefined){const pf=.25+.3*Math.sin(t*1.4+m.userData.ph);m.material.opacity+=(cur===3?pf:0-m.material.opacity)*.06;}
+  });
+
+  // 4: NLP — torus knot rotating
+  nlpGroup.rotation.y=t*.09;nlpGroup.rotation.x=Math.sin(t*.07)*.3;
+  tkMat.opacity+=(cur===4?.32:0-tkMat.opacity)*.05;
+  tkLine2.material.opacity+=(cur===4?.2:0-tkLine2.material.opacity)*.05;
+  nkMat.opacity+=(cur===4?.18:0-nkMat.opacity)*.05;
+
+  // 5: About — rippling wire terrain
+  if(cur===5){
+    const pos=waveGeo.attributes.position.array;
+    for(let i=0;i<pos.length;i+=3){
+      const ox=waveOrigY[i],oz=waveOrigY[i+2];
+      pos[i+1]=waveOrigY[i+1]+Math.sin(ox*.4+t*.7)*0.35+Math.sin(oz*.5+t*.5)*0.25;
+    }
+    waveGeo.attributes.position.needsUpdate=true;
+    waveGeo.computeVertexNormals();
+  }
+  waveMat.opacity+=(cur===5?.14:0-waveMat.opacity)*.05;
+
+  // 6: Projects — nested icosahedra counter-rotating
+  ico1.rotation.y=t*.07;ico1.rotation.x=t*.04;
+  ico2.rotation.y=-t*.11;ico2.rotation.z=t*.06;
+  ico3.rotation.y=t*.15;ico3.rotation.x=-t*.09;
+  ico1.material.opacity+=(cur===6?.35:0-ico1.material.opacity)*.05;
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Himaja Kavuri</title>
